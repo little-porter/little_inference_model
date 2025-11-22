@@ -2,6 +2,7 @@
 #include "tflm.h"
 #include "esp_timer.h"
 #include "modbus.h"
+#include "devConfig.h"
 
 #include "uniformzation.h"
 
@@ -22,11 +23,9 @@ static const char *TAG = "PRJ_SOC";
 
 
 
-extern const int soc_model_data_len;
-extern const unsigned char soc_model_data[];
-
-extern const int soc1_model_data_len;
-extern const unsigned char soc1_model_data[];
+extern const unsigned char lfp_soc_model_data[];
+extern const unsigned char qs_soc_model_data[];
+extern const unsigned char sy_soc_model_data[];
 
 
 
@@ -131,6 +130,16 @@ float *soc_prediction_result_get(void){
 }
 
 void soc_input_data_fill(float *data,uint16_t num){
+
+    uint16_t indexTmp = soc_input_index;
+    if(indexTmp == 0){
+        indexTmp = SOC_INPUT_WINDOW_SIZE-1;
+    }else{
+        indexTmp--;
+    }
+
+    if(0 == memcmp(&soc_input_data[indexTmp],data,num*sizeof(float))) return;
+
     memcpy(soc_input_data[soc_input_index],data,num*sizeof(float));
     soc_input_index++;
     soc_input_index %= SOC_INPUT_WINDOW_SIZE;
@@ -143,6 +152,15 @@ void soc_input_data_fill(float *data,uint16_t num){
 void soc_modle_init(void)
 {
     modbus_reg_read(0x0003,&capacity,1);
+
+    const unsigned char *soc_model_data = NULL;
+    if(devCfg.batteryType == 0){
+        soc_model_data = qs_soc_model_data;
+    }else if(devCfg.batteryType == 1){
+        soc_model_data = sy_soc_model_data;
+    }else if(devCfg.batteryType == 2){
+        soc_model_data = lfp_soc_model_data;
+    }else{;}
 
     soc_modle.interpreter = NULL;
     soc_modle.model_data = soc_model_data;

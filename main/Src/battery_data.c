@@ -7,9 +7,11 @@
 #include "soc.h"
 #include "soh.h"
 
+#include "devConfig.h"
+
 static char *TAG = "PRJ_BatteryData";
 
-#define PRJ_BATTERYDATA_LOG_ENABLE      1                     //采集底板日志使能
+#define PRJ_BATTERYDATA_LOG_ENABLE      0                     //采集底板日志使能
 
 #if PRJ_BATTERYDATA_LOG_ENABLE
 #define PRJ_BATTERYDATA_PRINTF(x,...)           printf(x,##__VA_ARGS__)
@@ -65,14 +67,26 @@ typedef struct _battery_data{
     float qVF;
 }battery_data_t;
 
+
+float batterySOHvLimit[3][2] = {
+    {12.5,14},
+    {3.5,4.0},
+    {3.3,3.4}
+};
+
+
+
 battery_data_t batteryData;
 
 void battery_data_soc_initValue_get(void){
-    int16_t ocvVoltage = 0;
+    int16_t ocvVoltage = 0,ocvCurrent = 0;
     float voltage = 0;
     modbus_reg_read(BATTERY_VOLTAGE_REG,(uint16_t *)&ocvVoltage,1);
+    modbus_reg_read(BATTERY_CURRENT_REG,(uint16_t *)&ocvCurrent,1);
     voltage = (ocvVoltage)*1.0/1000;
-    batteryData.soc = ocv_soc_get(fabsf(voltage));
+
+    batteryData.soc = (ocvCurrent>=0)?ocv_soc_get_from_discharge(fabsf(voltage),devCfg.batteryType):ocv_soc_get_from_charge(fabsf(voltage),devCfg.batteryType);
+    batteryCap = devCfg.capacity;
 
     PRJ_BATTERYDATA_LOGW("init voltage:%.3f,batterySOC:%.3f",voltage,batteryData.soc);
 }
@@ -245,6 +259,7 @@ void battery_data_soh_calculate(void){
     static float dq = 0;
     static uint32_t index = 0;
     static int64_t lastTime = 0,currentTime = 0,spanTime = 0;
+
     if(batteryData.chargeStatus == 2){
         lastVoltage = 0;
         index = 0;

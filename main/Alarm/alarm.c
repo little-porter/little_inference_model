@@ -240,23 +240,23 @@ void alarm_informatin_processing(void){
         alarm |= ALARM_SMK;
     }else{;}
 
-    if(alarm_input_data[ALARM_INPUT_H2] > devCfg.h2Threshold){
-        alarm |= ALARM_H2;
-    }else{;}
+    // if(alarm_input_data[ALARM_INPUT_H2] > devCfg.h2Threshold){
+    //     alarm |= ALARM_H2;
+    // }else{;}
 
-    if(alarm_input_data[ALARM_INPUT_CO] > devCfg.coThreshold){     //一氧化碳报警信息处理
-        alarm |= ALARM_CO;
-    }else{;}
+    // if(alarm_input_data[ALARM_INPUT_CO] > devCfg.coThreshold){     //一氧化碳报警信息处理
+    //     alarm |= ALARM_CO;
+    // }else{;}
 
-    if(alarm_input_data[ALARM_INPUT_TEMP] > devCfg.tempThreshold){     //温度报警信息处理
-        alarm |= ALARM_OVERTEMP;
-    }else{;}
+    // if(alarm_input_data[ALARM_INPUT_TEMP] > devCfg.tempThreshold){     //温度报警信息处理
+    //     alarm |= ALARM_OVERTEMP;
+    // }else{;}
 
-    if(alarm_input_data[ALARM_INPUT_VOLTAGE] > devCfg.voltageHighThreshold){     //过压报警信息处理
-        alarm |= ALARM_OVERVOLTAGE;
-    }else if(alarm_input_data[ALARM_INPUT_VOLTAGE] < devCfg.voltageLowThreshold){     //欠压报警信息处理
-        alarm |= ALARM_UNDERVOLTAGE;
-    }else{;}
+    // if(alarm_input_data[ALARM_INPUT_VOLTAGE] > devCfg.voltageHighThreshold){     //过压报警信息处理
+    //     alarm |= ALARM_OVERVOLTAGE;
+    // }else if(alarm_input_data[ALARM_INPUT_VOLTAGE] < devCfg.voltageLowThreshold){     //欠压报警信息处理
+    //     alarm |= ALARM_UNDERVOLTAGE;
+    // }else{;}
 
 
     PRJ_ALARM_LOGI("烟雾:%f ,氢气:%f ,一氧化碳:%f ,温度:%f ,电压:%f ,电流:%f ",

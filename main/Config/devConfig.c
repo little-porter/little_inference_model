@@ -63,10 +63,18 @@ void devConfig_mac_read(void)
 
 
 void devConfig_default_init(void){
-    devCfg.modbusAddr = DEFAULT_MODBUS_ADDR;
-    memset(&devCfg.unixTime,0,sizeof(devCfg.unixTime));
-    strncpy(devCfg.serial,defaultSerial,sizeof(devCfg.serial));
+    devCfg.modbusAddr   = DEFAULT_MODBUS_ADDR;
+    devCfg.batteryType  = 0;                            //0:铅酸, 1:三元，2：磷酸铁
+    devCfg.capacity     = 20.0f;                        //额定容量（yd普通电池容量为20Ah） 
+    devCfg.maxVoltage   = 14.7;                         //充电电压
+    devCfg.minVoltage   = 10.5;                         //放电电压    
+    devCfg.maxCycle     = 300;                          //最大循环次数
+    devCfg.commType     = 0;                            //0：modbus，1：自定义 
 }
+
+
+
+
 
 
 void devConfig_save(void){
@@ -122,26 +130,24 @@ bool devConfig_file_read(void){
 
 void devConfig_modbus_id_get_from_configJson(void){
     //判断序列号
-    if(devCfg.serial[0] == '\0'){
-        PRJ_DEVCONFIG_LOGE("devCfg.serial is empty!");
-        return;
-    }
+    // if(devCfg.serial[0] == '\0'){
+    //     PRJ_DEVCONFIG_LOGE("devCfg.serial is empty!");
+    //     return;
+    // }
 
     //通过序列号初始化modbus地址
-    uint16_t modbus_id = (uint16_t)configJson_get_modbusAddr_by_serial(devCfg.serial);
+    // uint16_t modbus_id = (uint16_t)configJson_get_modbusAddr_by_serial(devCfg.serial);
 
-    if(modbus_id != devCfg.modbusAddr){
-        devCfg.modbusAddr = modbus_id;
-        devConfig_save();                                  
-    }else{;}
+    // if(modbus_id != devCfg.modbusAddr){
+    //     devCfg.modbusAddr = modbus_id;
+    //     devConfig_save();                                  
+    // }else{;}
 
 }
 
 void devConfig_write_to_modbus_reg(void){
     //将配置信息写入MODBUS寄存器
-    modbus_reg_write(DEVCONFIG_START_REG,(uint16_t *)&devCfg,7);                                                    //功能配置信息，数据大端在前，反转
-    modbus_reg_write_no_reverse(DEVCONFIG_SERIAL_REG,(uint16_t *)devCfg.serial,(sizeof(devCfg.serial)+1)/2);     //设备序列号，数据小端在前，不反转
-    modbus_reg_write(0x0011,(uint16_t *)&devCfg.h2Threshold,14);                                               //阈值配置信息，数据大端在前，反转 
+    modbus_reg_write(DEVCONFIG_START_REG,(uint16_t *)&devCfg,sizeof(devCfg)/2);                                                    //功能配置信息，数据大端在前，反转                                             //阈值配置信息，数据大端在前，反转 
 }
 
 void devConfig_data_reverse(uint16_t *data,uint16_t num){
@@ -156,28 +162,15 @@ void devConfig_data_reverse(uint16_t *data,uint16_t num){
 
 
 
-void devConfig_check(void)
-{ 
+void devConfig_check(void){ 
     char config_data[200] = {0};
-    char *pSerial = &config_data[14];
     modbus_reg_read(DEVCONFIG_START_REG,(uint16_t *)config_data,(sizeof(devCfg)+1)/2);
 
-    devConfig_data_reverse((uint16_t *)pSerial,sizeof(devCfg.serial));
-
-    if(0 != memcmp(pSerial,devCfg.serial,20)){      //序列号改变                                 
-        uint16_t modbus_id = (uint16_t)configJson_get_modbusAddr_by_serial(pSerial);                //通过序列号初始化modbus地址
-        if(modbus_id != 0){                                                                         //序列号匹配成功,更改modbus地址
-            devCfg.modbusAddr = modbus_id;
-            memcpy(config_data,&modbus_id,2);
-            modbus_reg_write(DEVCONFIG_START_REG,(uint16_t *)&modbus_id,1);    
-        }
-    }
-
-    if(0 != memcmp(&devCfg,config_data,48)){
-        memcpy(&devCfg,config_data,48);
+    if(0 != memcmp(&devCfg,config_data,sizeof(devCfg))){
+        memcpy(&devCfg,config_data,sizeof(devCfg));
         devConfig_save();
-        PRJ_DEVCONFIG_LOGI("reset config success, mac:%s, serial:%s",devMac,devCfg.serial);
-    }
+    }else{;}
+
 }
 
 
@@ -186,8 +179,7 @@ void devConfig_monitor_task_handler(void *parameters){
     while (1){
         devConfig_check();
         vTaskDelay(pdMS_TO_TICKS(1000));
-    }
-    
+    } 
 }
 
 
@@ -210,15 +202,6 @@ void devConfig_systemTimeStamp_task_handler(void *parameters){
     while (1){
         uint64_t time = 0,tempTime = 0;;
         modbus_reg_read_no_reverse(DEVCONFIG_TIME_STAMP_REG,(uint16_t *)&time,sizeof(time)/2);   
-        // uint8_t *pTime = (uint8_t *)&time;
-        // for(int i=0;i<8;i++){
-        //     tempTime |= (pTime[i] << (8*i));
-        // }
-        // tempTime++;
-        // pTime = (uint8_t *)&tempTime;
-        // for(int i=0;i<8;i++){
-        //     time |= (pTime[i] << (8*i));
-        // }
         time = byte_reverse_uint64(time);
         time++;
         time = byte_reverse_uint64(time);
@@ -229,16 +212,13 @@ void devConfig_systemTimeStamp_task_handler(void *parameters){
 
 void devConfig_init(void){
     //读取设备MAC地址
-    devConfig_mac_read();
+    // devConfig_mac_read();
 
     //读取设备配置文件
     if(devConfig_file_read() == false){
         devConfig_default_init();
         devConfig_save();
     }
-    
-    //获取modbusAddress
-    devConfig_modbus_id_get_from_configJson();
     
     //将设备配置信息写入modbus寄存器    
     devConfig_write_to_modbus_reg();                       
@@ -247,7 +227,7 @@ void devConfig_init(void){
     xTaskCreatePinnedToCore(devConfig_monitor_task_handler,"devCfgTask",1024*3,NULL,6,NULL,0);                         //创建设备系统配置任务
 
     //create system time stamp task
-    xTaskCreatePinnedToCore(devConfig_systemTimeStamp_task_handler,"timeStampTask",1024*3,NULL,9,NULL,0);
+    // xTaskCreatePinnedToCore(devConfig_systemTimeStamp_task_handler,"timeStampTask",1024*3,NULL,9,NULL,0);
 }
 
 

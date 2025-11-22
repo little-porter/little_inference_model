@@ -43,8 +43,8 @@ float soh_output_data[SOH_INPUT_WINDOW_SIZE];
 uint16_t soh_input_index = 0;
 bool soh_input_full  = false;
 
-extern const int soh_model_data_len_1L;
-extern const unsigned char soh_model_data_1L[];
+extern const int soh_model_data_len;
+extern const unsigned char soh_model_data[];
 
 
 bool sohPredFlag = false;
@@ -68,13 +68,14 @@ void soh_inference_task_handler(void *parameters)
     float *inputWicket = heap_caps_malloc(SOH_INPUT_WINDOW_SIZE*SOH_INPUT_TYPE_NUM*sizeof(float),MALLOC_CAP_8BIT|MALLOC_CAP_SPIRAM);
     uniformization_interface(soh_input_data,inputWicket,SOH_INPUT_WINDOW_SIZE,SOH_INPUT_TYPE_NUM,soh_input_index,1<<0);
 
-    //获取开始时间 (微秒)
+    //get inference start time
     start_time = esp_timer_get_time();
     PRJ_SOH_LOGI("SOH modle inference start...");
     tflm_run(&soh_modle,inputWicket,SOH_INPUT_WINDOW_SIZE*SOH_INPUT_TYPE_NUM,soh_output_data,SOH_OUTPUT_SIZE);
-    // 获取结束时间 (微秒)
+    //get inference end time
     end_time = esp_timer_get_time();
-    // 计算时间差 (毫秒)
+    // calculate inference time
+    
     elapsed_time_ms = (end_time - start_time)/1000;
     if(elapsed_time_ms > max_time)  max_time = elapsed_time_ms;
     PRJ_SOH_LOGI("SOH modle inference finish...,use time = %d ms",(int)elapsed_time_ms);
@@ -92,6 +93,15 @@ void soh_inference_task_handler(void *parameters)
 }
 
 void soh_input_data_fill(float *data,uint16_t num,uint32_t index){
+    uint16_t indexTmp = soh_input_index;
+    if(indexTmp == 0){
+        indexTmp = SOH_INPUT_WINDOW_SIZE-1;
+    }else{
+        indexTmp--;
+    }
+
+    if(0 == memcmp(&soh_input_data[indexTmp],data,num*sizeof(float))) return;
+
     soh_input_index = index%SOH_INPUT_WINDOW_SIZE;
     memcpy(soh_input_data[soh_input_index],data,num*sizeof(float));
     // soh_input_index++;
@@ -110,7 +120,7 @@ void soh_modle_init(void)
 {
 
     soh_modle.interpreter = NULL;
-    soh_modle.model_data = soh_model_data_1L;
+    soh_modle.model_data = soh_model_data;
     
     tflm_create(&soh_modle);
     // xTaskCreatePinnedToCore(soh_inference_task_handler,"soh_task",1024*4,NULL,7,NULL,1);

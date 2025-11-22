@@ -46,6 +46,7 @@ typedef enum _ota_process{
 	OTA_PROCESS_START,
 	OTA_PROCESS_UPGRADING,
 	OTA_PROCESS_FINISH,
+	OTA_PROCESS_ERROR,
 }ota_process_t;
 
 typedef enum _ota_status{ 
@@ -349,28 +350,22 @@ void ota_task_handler(void *param)
 					ota_out_times_reload();
 					PRJ_OTA_LOGI("ota head check success...");
 				}else{
-					ota_process_end();
-					ota_info.process = OTA_PROCESS_IDLE;
+					ota_info.process = OTA_PROCESS_ERROR;
 					ota_info.status = OTA_STATUS_BIN_ERROR;
-					modbus_reg_write(REG_OTA_START_FLAG,&ota_info.status,1);
 					PRJ_OTA_LOGI("ota head check fail...");
 				}
 			}else{
 				if(ota_out_times_check()){
-					ota_process_end();
-					ota_info.process = OTA_PROCESS_IDLE;
+					ota_info.process = OTA_PROCESS_ERROR;
 					ota_info.status = OTA_STATUS_TIMEOUT;
-					modbus_reg_write(REG_OTA_START_FLAG,&ota_info.status,1);
 					PRJ_OTA_LOGI("ota out time...");
 				}
 			}
 			break;
 		case OTA_PROCESS_UPGRADING:
 			if(ota_info.app1_size + 1024 > 3*1024*1024){					//文件大于3M，退出ota
-				ota_process_end();
-				ota_info.process = OTA_PROCESS_IDLE;
+				ota_info.process = OTA_PROCESS_ERROR;
 				ota_info.status = OTA_STATUS_BIN_ERROR;
-				modbus_reg_write(REG_OTA_START_FLAG,&ota_info.status,1);
 				PRJ_OTA_LOGI("ota out time...");
 			}else{;}
 
@@ -378,10 +373,8 @@ void ota_task_handler(void *param)
 				ota_out_times_reload();
 			}else{
 				if(ota_out_times_check()){
-					ota_process_end();
-					ota_info.process = OTA_PROCESS_IDLE;
+					ota_info.process = OTA_PROCESS_ERROR;
 					ota_info.status = OTA_STATUS_TIMEOUT;
-					modbus_reg_write(REG_OTA_START_FLAG,&ota_info.status,1);
 					PRJ_OTA_LOGI("ota out time...");
 				}
 			}
@@ -390,22 +383,26 @@ void ota_task_handler(void *param)
 				xEventGroupClearBits(ota_event_group,0x00FFFFFFUL);
 				ota_info.process = OTA_PROCESS_FINISH;
 				PRJ_OTA_LOGI("ota process finish...");
-				ota_process_end();
 			}else{;}
 			break;
 		case OTA_PROCESS_FINISH: 
  			if(ota_data_crc()){
+				esp_ota_end(ota_info.ota_handle);
 				esp_ota_set_boot_partition(ota_info.ota_partition);
 				PRJ_OTA_LOGI("ota success ,restart system...");
 				ota_info.status = OTA_STATUS_FINISH;
 				modbus_reg_write(REG_OTA_START_FLAG,&ota_info.status,1);
 				esp_restart();
 			}else{
-				ota_info.process = OTA_PROCESS_IDLE;
+				ota_info.process = OTA_PROCESS_ERROR;
 				ota_info.status = OTA_STATUS_CRC_ERROR;
-				modbus_reg_write(REG_OTA_START_FLAG,&ota_info.status,1);
 				PRJ_OTA_LOGI("ota crc check fail...");
 			}
+			break;
+		case OTA_PROCESS_ERROR:
+			ota_info.process = OTA_PROCESS_IDLE;
+			modbus_reg_write(REG_OTA_START_FLAG,&ota_info.status,1);
+			esp_ota_abort(ota_info.ota_handle);
 			break;
 		default:
 			ota_info.process = OTA_PROCESS_IDLE;

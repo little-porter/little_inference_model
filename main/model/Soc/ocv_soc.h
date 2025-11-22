@@ -3,8 +3,8 @@
 
 #include "sys.h"
 
-float ocv_soc_get(float openVoltage);
-
+float ocv_soc_get_from_discharge(float openVoltage,uint8_t type);
+float ocv_soc_get_from_charge(float openVoltage,uint8_t type);
 
 
 #endif

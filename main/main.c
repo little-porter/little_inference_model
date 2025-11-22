@@ -17,10 +17,10 @@
 
 #include "tflm.h"
 #include "soc.h"
-#include "soh.h"
-#include "rsk.h"
+// #include "soh.h"
+// #include "rsk.h"
 
-#include "battery_data.h"
+// #include "battery_data.h"
 #include "configJson.h"
 
 #include "socModelVerify.h"
@@ -45,8 +45,8 @@ static const char *TAG = "PRJ_MAIN";
 void collect_device_power_on(void)
 {
     gpio_config_t io_conf;
-    io_conf.intr_type = GPIO_INTR_DISABLE; // 禁用�?�?
-    io_conf.mode = GPIO_MODE_OUTPUT; // 设置为输出模�?
+    io_conf.intr_type = GPIO_INTR_DISABLE; // 禁用�?�?
+    io_conf.mode = GPIO_MODE_OUTPUT; // 设置为输出模�?
     io_conf.pin_bit_mask = (1ULL << GPIO_NUM_46); // 选择具体的GPIO
     io_conf.pull_down_en = GPIO_PULLDOWN_DISABLE; // 禁用下拉电阻
     io_conf.pull_up_en = GPIO_PULLUP_DISABLE; // 禁用上拉电阻
@@ -56,36 +56,32 @@ void collect_device_power_on(void)
  
 void app_main(void)
 {
-    collect_device_power_on();
+    modbus_generate_crcTable();             //create crcTable
 
-    littlefs_ops_init();
-    devConfig_init();
+    littlefs_ops_init();                    //init littlefs
 
-    modbus_generate_crcTable();
+    devConfig_init();                       //init devConfig  
+    devStatus_init();                       //init devStatus
 
-    // sysEvent_init();
+    ota_init();                             //init ota
 
+    rs485_driver_init(&rs485_driver);       //init rs485
+
+    led_init();                             //init led  
     
-    ota_init();
-    iap_init();
-    rs485_driver_init(&rs485_driver);
-    led_init();
-    devStatus_init();
-    
-    
-    collect_device_init();
+    collect_device_init();                  //init collect_device
 
-    //ģ�����
+    /*function of model */
     tflm_init();
     soc_modle_init();
-    soh_modle_init();
+    // soh_modle_init();
     // rsk_modle_init();
-    battery_data_init();
+    // battery_data_init();
 
     // socModelVerify_init();
     // rskModelVerify_init();
     alarm_init();
-    configJson_init();
+    // configJson_init();
 
     while (1)
     {
