@@ -18,7 +18,7 @@
 #include "tflm.h"
 #include "soc.h"
 // #include "soh.h"
-// #include "rsk.h"
+#include "rsk.h"
 
 // #include "battery_data.h"
 #include "configJson.h"
@@ -75,7 +75,7 @@ void app_main(void)
     tflm_init();
     soc_modle_init();
     // soh_modle_init();
-    // rsk_modle_init();
+    rsk_modle_init();
     // battery_data_init();
 
     // socModelVerify_init();

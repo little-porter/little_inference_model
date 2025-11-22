@@ -56,6 +56,7 @@ typedef struct _battery_data{
     float current;
     float voltage;
     float temperature;
+    float envTemperature;
     float soc;
     float soh;
     float internalRes;
@@ -175,7 +176,7 @@ void battery_data_soc_calibrate(void){
         }
 
         if(keepSilentTime > 60*1000*1000){
-            batteryData.soc = ocv_soc_get(batteryData.voltage);
+            batteryData.soc = ocv_soc_get_from_discharge(batteryData.voltage,devCfg.batteryType);
             PRJ_BATTERYDATA_LOGW("socCalibrate batterySOC:%.3f",batteryData.soc);
         }
     }else{
@@ -290,7 +291,22 @@ void battery_data_soh_calculate(void){
     }
 }
 
+void battery_data_write_rsk_result(void){
+    uint16_t rsk_pro[3] = {0};
+    float *rskPred = rsk_prediction_result_get();                           //获取RSK预测结果
 
+    for(int i=0;i<3;i++){
+        uint16_t max = rskPred[5*i],index = 0;
+        for(int j=0;j<5;j++){
+           if(max < rskPred[5*i+j]){
+                max = rskPred[5*i+j];
+                index = j;
+           }else{;}
+        }
+        rsk_pro[i] = (index+1)*20;
+    }
+    modbus_reg_write(BATTERY_SOH_PRED_1L_REG,(uint16_t *)&rsk_pro[1],1);
+}
 
 void battery_data_write_result(void){
     uint16_t soc = batteryData.soc*100;
@@ -313,6 +329,22 @@ void battery_data_write_result(void){
     if(sohPredFlag){
         float *sohPred = soh_prediction_result_get();
         sohPredResult = sohPred[0]*10000;
+
+        uint16_t current = 0;
+        float fCurrent = 0,time = 0,cycle_24h = 0;
+        modbus_reg_read(BATTERY_CURRENT_REG,(uint16_t *)&current,1);
+        fCurrent = current*1.0/1000;
+        batteryCap = devCfg.capacity;
+        time = batteryCap/fCurrent*2;     //计算当前电流完整一轮充放电所需时间
+        cycle_24h = 24/time;              //计算24小时内可完成多少次充放电循环
+
+        sohPred[0] = (sohPred[0] > 1)?1:sohPred[0];                             //SOH预测值不能大于1
+        sohPred[0] = (sohPred[0] < 0)?0:sohPred[0];                             //SOH预测值不能小于0
+
+        float soh_decrease = cycle_24h*(batteryData.soh - sohPred[0]*100);      //计算24小时内SOH下降值
+
+        sohPredResult = (batteryData.soh + soh_decrease)*100;                   //计算24h后的SOH值
+
         modbus_reg_write(BATTERY_SOH_PRED_1L_REG,(uint16_t *)&sohPredResult,1);
     }else{
         float sohPred = (batteryData.soh*3000-1)/3000;
@@ -362,6 +394,9 @@ void battery_data_get_task_handler(void *pvParameters){
             PRJ_BATTERYDATA_LOGI("socInputData :chargeStatus:%f, voltage:%.3f, chargeTime:%.3f, soc:%.3f, incrementCap:%f",
                                     batteryData.chargeStatus,batteryData.voltage,batteryData.chargeTime,batteryData.soc/100,batteryData.incrementCap);
         }
+        //rsk模型数据输入
+        float rskInput[3] = {batteryData.voltage,batteryData.temperature,batteryData.envTemperature};
+        rsk_fft_input_data_fill(rskInput,3);
 
         runTime++,runTime %= 180;
         //将数据有效标志位置位，用于模型输入 

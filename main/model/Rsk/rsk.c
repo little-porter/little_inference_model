@@ -9,8 +9,8 @@
 static const char *TAG = "PRJ_RSK";
 
 tflm_module_t rsk_modle;
-#define RSK_INPUT_TYPE_NUM              15
-#define RSK_INPUT_WINDOW_SIZE           180
+#define RSK_INPUT_TYPE_NUM              9
+#define RSK_INPUT_WINDOW_SIZE           360
 #define RSK_OUTPUT_SIZE                 20
 static uint64_t rsk_input_index = 0;
 bool rsk_input_full = false;
@@ -22,18 +22,18 @@ typedef enum _rsk_input_type{
     RSK_INPUT_TYPE_AVERVOLTAGE      = 0,
     RSK_INPUT_TYPE_MAXVOLTAGE,
     RSK_INPUT_TYPE_MINVOLTAGE,
-    RSK_INPUT_TYPE_FFTVOLTAGE,
-    RSK_INPUT_TYPE_STFFTVOLTAGE,
+    // RSK_INPUT_TYPE_FFTVOLTAGE,
+    // RSK_INPUT_TYPE_STFFTVOLTAGE,
     RSK_INPUT_TYPE_AVERTEMPERATURE,
     RSK_INPUT_TYPE_MAXTEMPERATURE,
     RSK_INPUT_TYPE_MINTEMPERATURE,
-    RSK_INPUT_TYPE_FFTTEMPERATURE,
-    RSK_INPUT_TYPE_STFFTTEMPERATURE,
+    // RSK_INPUT_TYPE_FFTTEMPERATURE,
+    // RSK_INPUT_TYPE_STFFTTEMPERATURE,
     RSK_INPUT_TYPE_AVERENVTEMPERATURE,
     RSK_INPUT_TYPE_MAXENVTEMPERATURE,
     RSK_INPUT_TYPE_MINENVTEMPERATURE,
-    RSK_INPUT_TYPE_FFTENVTEMPERATURE,
-    RSK_INPUT_TYPE_STFFTENVTEMPERATURE,
+    // RSK_INPUT_TYPE_FFTENVTEMPERATURE,
+    // RSK_INPUT_TYPE_STFFTENVTEMPERATURE,
 }rsk_input_type_t;
 
 typedef enum _rsk_fft_input_type{
@@ -62,10 +62,10 @@ void rsk_input_data_full(void);
 void rsk_inference_task_handler(void *parameters)
 {
     rsk_input_data_full();
-    if(!rsk_input_full){
-        ESP_LOGW(TAG,"RSK input fifo is not full...  index = %d",(int)rsk_input_index);
-        return;
-    }
+    // if(!rsk_input_full){
+    //     ESP_LOGW(TAG,"RSK input fifo is not full...  index = %d",(int)rsk_input_index);
+    //     return;
+    // }
     if(rsk_modle.interpreter == NULL){
         ESP_LOGE(TAG,"RSK modle interpreter is not create...");
         return;
@@ -98,7 +98,14 @@ void rsk_inference_task_handler(void *parameters)
     // vTaskDelay(pdMS_TO_TICKS(1000));
 }
 
-
+void rsk_task_handler(void *parameters)
+{
+    while(1){
+        if(!rsk_fft_input_full)     continue;   
+        rsk_input_data_full();
+        vTaskDelay(pdMS_TO_TICKS(20*1000));
+    }
+}
 
 void rsk_fft_input_data_fill(float *data,uint16_t num){
     uint16_t size = 0;
@@ -230,28 +237,28 @@ void rsk_input_data_full(void){
     float avgEnvTemperature = sumEnvTemperature / RSK_FFT_INPUT_WINDOW_SIZE;
 
 
-    float fftVoltage = rsk_fft_run(rsk_fft_input_data[0],RSK_FFT_INPUT_WINDOW_SIZE,rsk_fft_input_index);
-    ESP_LOGE(TAG,"RSK FFT Voltage = %f",fftVoltage);
-    float fftTemperature = rsk_fft_run(rsk_fft_input_data[1],RSK_FFT_INPUT_WINDOW_SIZE,rsk_fft_input_index);
-    ESP_LOGE(TAG,"RSK FFT fftTemperature = %f",fftTemperature);
-    float fftEnvTemperature = rsk_fft_run(rsk_fft_input_data[2],RSK_FFT_INPUT_WINDOW_SIZE,rsk_fft_input_index);
-    ESP_LOGE(TAG,"RSK FFT fftEnvTemperature = %f",fftEnvTemperature);
+    // float fftVoltage = rsk_fft_run(rsk_fft_input_data[0],RSK_FFT_INPUT_WINDOW_SIZE,rsk_fft_input_index);
+    // ESP_LOGE(TAG,"RSK FFT Voltage = %f",fftVoltage);
+    // float fftTemperature = rsk_fft_run(rsk_fft_input_data[1],RSK_FFT_INPUT_WINDOW_SIZE,rsk_fft_input_index);
+    // ESP_LOGE(TAG,"RSK FFT fftTemperature = %f",fftTemperature);
+    // float fftEnvTemperature = rsk_fft_run(rsk_fft_input_data[2],RSK_FFT_INPUT_WINDOW_SIZE,rsk_fft_input_index);
+    // ESP_LOGE(TAG,"RSK FFT fftEnvTemperature = %f",fftEnvTemperature);
     
     //填充rsk输入数据
     rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_AVERVOLTAGE] = avgVoltage;
     rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_MAXVOLTAGE] = maxVoltage;
     rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_MINVOLTAGE] = minVoltage;
-    rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_FFTVOLTAGE] = fftVoltage;
+    // rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_FFTVOLTAGE] = fftVoltage;
     // rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_STFFTVOLTAGE] = fftVoltage / avgVoltage;
     rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_AVERTEMPERATURE] = avgTemperature;
     rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_MAXTEMPERATURE] = maxTemperature;
     rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_MINTEMPERATURE] = minTemperature;
-    rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_FFTTEMPERATURE] = fftTemperature;
+    // rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_FFTTEMPERATURE] = fftTemperature;
     // rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_STFFTTEMPERATURE] = fftTemperature / avgTemperature;
     rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_AVERENVTEMPERATURE] = avgEnvTemperature;
     rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_MAXENVTEMPERATURE] = maxEnvTemperature;
     rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_MINENVTEMPERATURE] = minEnvTemperature;
-    rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_FFTENVTEMPERATURE] = fftEnvTemperature;
+    // rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_FFTENVTEMPERATURE] = fftEnvTemperature;
     // rsk_input_data[rsk_input_index][RSK_INPUT_TYPE_STFFTENVTEMPERATURE] = fftEnvTemperature / avgEnvTemperature;
 
     rsk_input_index++;
@@ -261,15 +268,17 @@ void rsk_input_data_full(void){
     }
 }
 
-
+float *rsk_prediction_result_get(void){
+    return rsk_output_data;
+}
 
 void rsk_modle_init(void)
 {
 
     rsk_modle.interpreter = NULL;
-    rsk_modle.model_data = rsk1_model_data;
+    rsk_modle.model_data = rsk_model_data;
     tflm_create(&rsk_modle);
-    // xTaskCreatePinnedToCore(rsk_inference_task_handler,"rsk_task",1024*7,NULL,7,NULL,1);
+    xTaskCreatePinnedToCore(rsk_task_handler,"rsk_task",1024*7,NULL,7,NULL,1);
 }
 
 

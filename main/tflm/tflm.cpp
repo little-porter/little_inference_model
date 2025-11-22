@@ -6,125 +6,18 @@
 #include "all_ops_resolver.h"
 // #include "model_data1.c"
 
-#define TFLM_AREA_SIZE  (3*1024*1024)           // 3M   Tensor param region (张量区域)
+#define TFLM_AREA_SIZE  (4*1024*1024)           // 3M   Tensor param region (张量区域)
 
 
 // model op resolver(method)
 static  tflite::MicroMutableOpResolver<128>  micro_op_resolver;
 // static tflite::AllOpsResolver micro_op_resolver;
 
-extern const unsigned char model_data1[];
-extern float  test_data[280][3];
-extern const float test_Time[280];
-extern const float test_v[280];
-extern const float test_step[280];
+
 
 static uint8_t *tflm_area = NULL;               //寮犻噺鍖哄煙
 
-tflm_module_t tflm_soc;
 
-
-// static void AllOpsResolver(tflite::MicroMutableOpResolver<128> *resolver) 
-// {
-//     // Please keep this list of Builtin Operators in alphabetical order.
-//     resolver->AddAbs();
-//     resolver->AddAdd();
-//     resolver->AddAddN();
-//     resolver->AddArgMax();
-//     resolver->AddArgMin();
-//     resolver->AddAssignVariable();
-//     resolver->AddAveragePool2D();
-//     resolver->AddBatchToSpaceNd();
-//     resolver->AddBroadcastArgs();
-//     resolver->AddBroadcastTo();
-//     resolver->AddCallOnce();
-//     resolver->AddCast();
-//     resolver->AddCeil();
-//     resolver->AddCircularBuffer();
-//     resolver->AddConcatenation();
-//     resolver->AddConv2D();
-//     resolver->AddCos();
-//     resolver->AddCumSum();
-//     resolver->AddDepthToSpace();
-//     resolver->AddDepthwiseConv2D();
-//     resolver->AddDequantize();
-//     resolver->AddDetectionPostprocess();
-//     resolver->AddDiv();
-//     resolver->AddElu();
-//     resolver->AddEqual();
-//     resolver->AddEthosU();
-//     resolver->AddExp();
-//     resolver->AddExpandDims();
-//     resolver->AddFill();
-//     resolver->AddFloor();
-//     resolver->AddFloorDiv();
-//     resolver->AddFloorMod();
-//     resolver->AddFullyConnected();
-//     resolver->AddGather();
-//     resolver->AddGatherNd();
-//     resolver->AddGreater();
-//     resolver->AddGreaterEqual();
-//     resolver->AddHardSwish();
-//     resolver->AddIf();
-//     resolver->AddL2Normalization();
-//     resolver->AddL2Pool2D();
-//     resolver->AddLeakyRelu();
-//     resolver->AddLess();
-//     resolver->AddLessEqual();
-//     resolver->AddLog();
-//     resolver->AddLogicalAnd();
-//     resolver->AddLogicalNot();
-//     resolver->AddLogicalOr();
-//     resolver->AddLogistic();
-//     resolver->AddLogSoftmax();
-//     resolver->AddMaxPool2D();
-//     resolver->AddMaximum();
-//     resolver->AddMean();
-//     resolver->AddMinimum();
-//     resolver->AddMirrorPad();
-//     resolver->AddMul();
-//     resolver->AddNeg();
-//     resolver->AddNotEqual();
-//     resolver->AddPack();
-//     resolver->AddPad();
-//     resolver->AddPadV2();
-//     resolver->AddPrelu();
-//     resolver->AddQuantize();
-//     resolver->AddReadVariable();
-//     resolver->AddReduceMax();
-//     resolver->AddRelu();
-//     resolver->AddRelu6();
-//     resolver->AddReshape();
-//     resolver->AddResizeBilinear();
-//     resolver->AddResizeNearestNeighbor();
-//     resolver->AddRound();
-//     resolver->AddRsqrt();
-//     resolver->AddSelectV2();
-//     resolver->AddShape();
-//     resolver->AddSin();
-//     resolver->AddSlice();
-//     resolver->AddSoftmax();
-//     resolver->AddSpaceToBatchNd();
-//     resolver->AddSpaceToDepth();
-//     resolver->AddSplit();
-//     resolver->AddSplitV();
-//     resolver->AddSqrt();
-//     resolver->AddSquare();
-//     resolver->AddSquaredDifference();
-//     resolver->AddSqueeze();
-//     resolver->AddStridedSlice();
-//     resolver->AddSub();
-//     resolver->AddSum();
-//     resolver->AddSvdf();
-//     resolver->AddTanh();
-//     resolver->AddTranspose();
-//     resolver->AddTransposeConv();
-//     resolver->AddUnidirectionalSequenceLSTM();
-//     resolver->AddUnpack();
-//     resolver->AddVarHandle();
-//     resolver->AddWhile();
-//     resolver->AddZerosLike();
-// }
 
 /*鍒濓拷?锟藉寲瑙ｉ噴锟??*/
 extern "C"  void tflm_create(tflm_module_t *tflm)

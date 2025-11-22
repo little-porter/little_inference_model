@@ -431,7 +431,7 @@ void collect_device_init(void)
     collect_process = COLLECT_PROCESS_INIT;
     colDevOnlineStatus = false;
     colDevKeepOnlineTime = 0;
-    collect_device_bin_soft_version_get();
+    // collect_device_bin_soft_version_get();
     xTaskCreatePinnedToCore(collect_send_task_handler,"rs485STask",1024*5,NULL,5,NULL,0);
     xTaskCreatePinnedToCore(collect_recive_task_handler,"rs485RTask",1024*5,NULL,5,NULL,0);
 }
